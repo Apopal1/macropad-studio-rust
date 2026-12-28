@@ -13,3 +13,6 @@ For future development, authenticate a Git client for this specific private repo
 
 Initial CI: https://github.com/Apopal1/macropad-studio-rust/actions/runs/45412907930
 At publication time it is running. The checklist and validation report separate local tests, hosted compilation and real hardware acceptance.
+
+## V4
+The V3 notes above are historical. V4 is based on `8c15ff208d604e5d020c8b2e91e7ba76b5cfad04`. Target branch: `v4/gaming-pro`. Do not run the bootstrap script. Keep Windows binaries, profiles, credentials and local data out of the source tree.

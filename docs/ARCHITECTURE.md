@@ -14,9 +14,9 @@ flowchart TD
 ```
 
 - `deck-domain`: configuration schema, validation, legacy import, hotkey parser, bounded monochrome artwork and device protocol. No OS or GUI dependency.
-- `deck-storage`: separate v3 app-data directory, single-instance file lock, atomic writes and previous-version backups. Never overwrites legacy data.
+- `deck-storage`: separate MacropadStudio4 data directory with demo subfolder, single-instance file lock, atomic writes and previous-version backups. Never overwrites legacy data.
 - `deck-platform`: Windows input/hotkeys, protected credentials, HA HTTP, HID feature transport. Linux provides an explicit preview environment, not pretend Windows input.
-- `deck-runtime`: typed commands/events over bounded queues. Controller serializes config mutations; macro worker executes snapshots away from UI and supports pause/cancellation. Queues reject overload visibly.
+- `deck-runtime`: typed commands/events over bounded queues. Controller serializes config mutations; macro worker executes snapshots away from UI and supports pause/cancellation. New commands reject overload visibly. Accepted events apply bounded backpressure. Incoming pad events carry capture time so queued input cannot cross a remap or HA session change. Test cancellation invalidates shared state before attempting to queue the control message.
 - `deck-desktop`: draft editing, navigation, native dialogs and painting. Draft and saved config are distinct; no execution from unsaved drafts. Uses eframe/egui with glow, no browser runtime.
 
 ## UX state model

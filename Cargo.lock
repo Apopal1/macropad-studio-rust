@@ -760,7 +760,7 @@ checksum = "f27ae1dd37df86211c42e150270f82743308803d90a6f6e6651cd730d5e1732f"
 
 [[package]]
 name = "deck-desktop"
-version = "3.0.0-alpha.1"
+version = "4.0.0-alpha.1"
 dependencies = [
  "anyhow",
  "deck-domain",
@@ -774,7 +774,7 @@ dependencies = [
 
 [[package]]
 name = "deck-domain"
-version = "3.0.0-alpha.1"
+version = "4.0.0-alpha.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -784,7 +784,7 @@ dependencies = [
 
 [[package]]
 name = "deck-platform"
-version = "3.0.0-alpha.1"
+version = "4.0.0-alpha.1"
 dependencies = [
  "anyhow",
  "crossbeam-channel",
@@ -799,7 +799,7 @@ dependencies = [
 
 [[package]]
 name = "deck-runtime"
-version = "3.0.0-alpha.1"
+version = "4.0.0-alpha.1"
 dependencies = [
  "anyhow",
  "crossbeam-channel",
@@ -813,7 +813,7 @@ dependencies = [
 
 [[package]]
 name = "deck-storage"
-version = "3.0.0-alpha.1"
+version = "4.0.0-alpha.1"
 dependencies = [
  "anyhow",
  "deck-domain",

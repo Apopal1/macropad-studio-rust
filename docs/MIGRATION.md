@@ -2,7 +2,7 @@
 
 Legacy source reviewed: sibling `control_deck_web`, Studio 1.6 development, firmware 3.0.
 
-| Feature | Legacy contract | Native v3 target | Acceptance |
+| Feature | Legacy contract | Native V4 target | Acceptance |
 |---|---|---|---|
 | Profiles | schema 1, 1–12 profiles, 9 keys | schema 3, explicit import | round trip and rejection tests |
 | Hardware modes | first 8, K9 + K1–K8 | same key IDs and bank encoding | protocol + Windows + actual pad |
@@ -14,4 +14,7 @@ Legacy source reviewed: sibling `control_deck_web`, Studio 1.6 development, firm
 | Native lifecycle | tray/single instance/startup | native Rust | Windows acceptance |
 | Installation | previous Python/WebView installer | standalone executable / future installer | clean Windows install |
 
-The old executable and data remain valid. v3 uses a new data directory. Import never accesses HA token files or copies legacy credentials. Future importer changes must reject unsupported fields rather than silently lose behavior. Potentiometer/app-volume routing did not exist in current firmware and remains a separate future capability.
+The old executable and data remain valid. V4 uses a new data directory. Import never accesses HA token files or copies legacy credentials. Future importer changes must reject unsupported fields rather than silently lose behavior. Potentiometer/app-volume routing did not exist in current firmware and remains a separate future capability.
+
+## V3 → V4 alpha
+Export profiles in V3 Settings and export the native artwork bank separately on the Display page. Close V3, launch V4 and import the two JSON files on the corresponding pages. Review all imported actions and save each scope. Reconnect Home Assistant manually. No credential migration or firmware update is needed. A bank remap requires a matching native USB readback during the current session. For rollback, close V4, reopen V3 and check device mode and artwork. PC data is separate, but the physical pad is shared.

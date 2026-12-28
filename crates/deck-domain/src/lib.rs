@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use thiserror::Error;
 
+pub const MAX_CONFIG_BYTES: usize = 2 * 1024 * 1024;
 pub const SCHEMA: u32 = 3;
 pub const MAX_PROFILES: usize = 12;
 pub const HARDWARE_MODES: usize = 8;
@@ -212,7 +213,7 @@ impl Config {
     }
     pub fn import(text: &str) -> Result<Self> {
         require(
-            text.len() <= 2 * 1024 * 1024,
+            text.len() <= MAX_CONFIG_BYTES,
             "Το αρχείο ρυθμίσεων είναι πολύ μεγάλο.",
         )?;
         let mut value: serde_json::Value = serde_json::from_str(text)
@@ -222,7 +223,7 @@ impl Config {
             value["version"] = SCHEMA.into();
         }
         let mut config: Self = serde_json::from_value(value)
-            .map_err(|e| ValidationError(format!("Μη αναγνωρίσιμη δομή ρυθμίσεων: {e}")))?;
+            .map_err(|_| ValidationError("Μη αναγνωρίσιμη δομή ρυθμίσεων.".into()))?;
         if old {
             for p in &mut config.profiles {
                 p.keys.sort_by_key(|k| k.id);

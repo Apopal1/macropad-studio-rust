@@ -9,8 +9,8 @@ use windows_sys::Win32::{
     System::Threading::GetCurrentThreadId,
     UI::{Input::KeyboardAndMouse::*, Shell::ShellExecuteW, WindowsAndMessaging::*},
 };
-fn send(entries: &[(u16, u16, u32)]) -> Result<()> {
-    let values: Vec<INPUT> = entries
+fn inputs(entries: &[(u16, u16, u32)]) -> Vec<INPUT> {
+    entries
         .iter()
         .map(|&(vk, scan, flags)| INPUT {
             r#type: INPUT_KEYBOARD,
@@ -24,7 +24,10 @@ fn send(entries: &[(u16, u16, u32)]) -> Result<()> {
                 },
             },
         })
-        .collect();
+        .collect()
+}
+fn send(entries: &[(u16, u16, u32)]) -> Result<()> {
+    let values = inputs(entries);
     // SAFETY: INPUT union is initialized with KEYBDINPUT and exact ABI size; buffers remain live for synchronous call.
     let sent = unsafe {
         SendInput(
@@ -34,28 +37,17 @@ fn send(entries: &[(u16, u16, u32)]) -> Result<()> {
         )
     };
     if sent != values.len() as u32 {
-        let release: Vec<INPUT> = entries
-            .iter()
-            .filter(|e| e.2 & KEYEVENTF_KEYUP == 0)
-            .map(|&(vk, scan, flags)| INPUT {
-                r#type: INPUT_KEYBOARD,
-                Anonymous: INPUT_0 {
-                    ki: KEYBDINPUT {
-                        wVk: vk,
-                        wScan: scan,
-                        dwFlags: flags | KEYEVENTF_KEYUP,
-                        time: 0,
-                        dwExtraInfo: 0,
-                    },
-                },
-            })
-            .collect();
-        unsafe {
-            SendInput(
-                release.len() as u32,
-                release.as_ptr(),
-                size_of::<INPUT>() as i32,
-            );
+        let remaining = recovery::release_prefix(entries, sent as usize, KEYEVENTF_KEYUP);
+        if !remaining.is_empty() {
+            let release = inputs(&remaining);
+            // SAFETY: constructed exactly as for the original call and valid for its duration.
+            unsafe {
+                SendInput(
+                    release.len() as u32,
+                    release.as_ptr(),
+                    size_of::<INPUT>() as i32,
+                );
+            }
         }
         bail!("Τα Windows μπλόκαραν την αποστολή. Έλεγξε τα δικαιώματα του προγράμματος στόχου.")
     }
@@ -187,6 +179,7 @@ pub fn listen() -> InputListener {
                 if (1..=72).contains(&id)
                     && tx
                         .try_send(PadInput {
+                            captured_at: std::time::Instant::now(),
                             bank: (id - 1) / 9,
                             key: (id - 1) % 9 + 1,
                         })

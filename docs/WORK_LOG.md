@@ -37,3 +37,17 @@
 - 034 — Updated roadmap, completed repository/publication tasks, validation and handoff documentation. Original local Git history remains separate from the GitHub bootstrap history; recorded safe future-clone instructions rather than forcing either history over the other.
 - 035 — Downloaded GitHub's complete source archive at bec27f236ada9416d3e17675d700900dc9d508cf and compared it with the local tracked workspace: all57 files present and byte-for-byte identical, with no missing or different files. This verifies binaries/font/fixtures, hidden files, nested Rust sources and documentation, not only the visible repository listing.
 - 036 — Final observation of initial hosted CI45412907930: running,0/2 jobs complete. Kept Q04 pending; no hosted test/build success, executable or hardware acceptance is claimed. Original source checks remain unchanged. Recorded final publication evidence without modifying application code.
+
+## V4 / 2026-12-28
+- V4-01: isolated verified V3 source (Rust blobs match 8c15ff2). Reviewed the seven-page 23-item audit and approved B+A+C direction. Plan before code in ROADMAP.md.
+- V4-02: hardened config and export bounds, backups, demo paths, credentials and partial input cleanup.
+- V4-03: held delivery under backpressure, introduced mode replies, cancellable real-time tests, session checks, device readback and atomic artwork import.
+- V4-04: restored selections by ID, protected destructive actions and pending dialogs, separated status from drafts and added bank assignment.
+- V4-05: implemented native Gaming Pro layout, inspector, library, table, guided HA, OLED playback and diagnostics.
+
+## V4 / 2026-12-29
+- V4-06: verified workstation code against the published V3 tree. Tested stale artwork confirmation against the saved clip. Fixed an outdated desktop event pattern after the runtime change.
+- V4-07: independent review found queued input crossing HA changes, early dispatch after remapping and delayed test cancellation. Added input timestamps, gates and caller-side cancellation with three new regression tests.
+- V4-08: reviewed eight actual egui renders. Separated automatic tint from manual colors and isolated the add-mode control. Made regeneration explicit via DECK_CAPTURE_UI so ordinary tests do not overwrite tracked images.
+- V4-09: 50 automated tests passed, fmt and Linux/Windows Clippy passed. Cross-linked the Windows x64 GUI and inspected imports. See VERIFICATION.md. No Windows execution, firmware changes, hardware or live HA tests.
+- V4-10: updated the audit matrix, roadmap, checklist and migration notes. Prepared a separate V4 branch and portable alpha handoff. No merge to main.

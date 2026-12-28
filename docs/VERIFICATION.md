@@ -1,19 +1,16 @@
-# Verification
+# Control Deck Studio V4 · 2026-12-29
 
-2026-11-24, Linux development workspace, rustc1.100.0 stable.
+Rust 1.101.0, Linux host, locked dependencies. **50 passed, 0 failed**: desktop 12, domain 16 + 1 legacy fixture, platform 4, runtime 12, storage 5.
 
-- Rust workspace native check: passed.
-- Rust workspace tests:26 passed (16domain,1legacy protocol golden,3storage,2HA,3runtime/image,1native UI).
-- Clippy with warnings denied and formatting check: passed.
-- Windows x86_64 GNU cross-check: passed, including Windows input, DPAPI and HID code. This is compiler verification, not Windows execution.
-- UI: actual egui widget tree rendered for Deck, OLED, HA, Activity, Settings and compact window. A synthetic pointer event selects the real K7 button. Headless renderer is test-only Rust code.
-- Legacy compatibility: CDAN blob matches golden bytes produced by Studio1.6's actual JavaScript encoder; upload-begin field offsets verified against its packet encoder.
-- HA: local HTTP mock checks auth header, API handshake, catalog and service POST. No real HA account or token used.
-- Persistence: backup/roundtrip, invalid-save protection, corrupt-file preservation and exclusive instance lock.
-- Runtime: queue-overload errors, pause invalidation and bounded image placement below mode header.
+```sh
+cargo fmt --all --check
+cargo test --workspace --locked
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo clippy --workspace --all-targets --target x86_64-pc-windows-gnu --locked -- -D warnings
+DECK_CAPTURE_UI=1 cargo test -p deck-desktop --locked native_ui_renders_all_pages_and_key_selection
+CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 cargo build --target x86_64-pc-windows-gnu --release --locked -p deck-desktop
+```
 
-Optional release cross-link from Linux was attempted but failed due to missing/unsupported Windows import libraries. No Windows executable was produced. The documented native MSVC build and authored Windows CI still require execution.
+All passed. The cross-build requires a MinGW-w64 linker. Verified GUI PE, Windows system imports and executable hash in [validation.json](validation.json). This build used the two release overrides above. On native Windows the standard MSVC build in the README is sufficient; hashes will differ.
 
-Not verified: actual Windows window/driver behavior, Windows hotkey/input execution, DPAPI at runtime, HID transfer to the physical pad, actual Home Assistant, accessibility with assistive technology, installer/tray/startup and target-machine performance.
-
-UI review found and fixed a negative layout size, crowded step controls, missing full-width-plus glyph and unnecessary mode-toolbar height. These were real rendering failures found before delivery, not assertions of physical device testing.
+The eight PNGs under verification/ come from Rust widgets rasterized in a headless demo, not a Windows desktop capture. Normal tests check the widget tree, key selection and drag/drop without rewriting PNGs. HA tests used local servers. No execution on Windows, ESP32, Bluetooth, physical OLED, active Discord or a live HA instance. See [remaining tests](WINDOWS_ACCEPTANCE.md).

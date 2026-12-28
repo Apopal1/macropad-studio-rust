@@ -16,7 +16,7 @@ fn draw(
         |ctx| app.render(ctx),
     )
 }
-fn ready() -> (Context, Studio, tempfile::TempDir) {
+pub(super) fn ready() -> (Context, Studio, tempfile::TempDir) {
     let ctx = Context::default();
     let dir = tempfile::tempdir().unwrap();
     let mut app = Studio::create(&ctx, true, Some(dir.path().into()));
@@ -53,6 +53,9 @@ fn raster(
     size: Vec2,
     path: &std::path::Path,
 ) {
+    if std::env::var_os("DECK_CAPTURE_UI").is_none() {
+        return;
+    }
     let width = size.x as u32;
     let height = size.y as u32;
     let mut canvas = image::RgbaImage::from_pixel(width, height, image::Rgba([17, 20, 25, 255]));
@@ -159,7 +162,7 @@ fn raster(
 #[test]
 fn native_ui_renders_all_pages_and_key_selection() {
     let (ctx, mut app, _dir) = ready();
-    let size = vec2(1360.0, 900.0);
+    let size = vec2(1440.0, 960.0);
     let mut textures = HashMap::new();
     let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/verification");
     std::fs::create_dir_all(&folder).unwrap();
@@ -188,6 +191,7 @@ fn native_ui_renders_all_pages_and_key_selection() {
     }
     app.page = Page::Deck;
     let o = draw(&ctx, &mut app, size, vec![]);
+    texture_updates(&mut textures, &o);
     let position = o
         .shapes
         .iter()
@@ -218,9 +222,29 @@ fn native_ui_renders_all_pages_and_key_selection() {
             modifiers: Modifiers::NONE,
         },
     ];
-    let _ = draw(&ctx, &mut app, size, events);
+    let clicked = draw(&ctx, &mut app, size, events);
+    texture_updates(&mut textures, &clicked);
     assert_eq!(app.key, 7, "native button interaction selects K7");
-    // Compact layouts use scroll panels; this is geometry QA, not OS/window-manager testing.
+    let gone = draw(&ctx, &mut app, size, vec![eframe::egui::Event::PointerGone]);
+    texture_updates(&mut textures, &gone);
+    for (table, name) in [(false, "native-inspector"), (true, "native-table")] {
+        app.mapping_table = table;
+        for _ in 0..2 {
+            let frame = draw(&ctx, &mut app, size, vec![]);
+            texture_updates(&mut textures, &frame);
+        }
+        let frame = draw(&ctx, &mut app, size, vec![]);
+        texture_updates(&mut textures, &frame);
+        raster(
+            &ctx,
+            frame,
+            &textures,
+            size,
+            &folder.join(format!("{name}.png")),
+        );
+    }
+    app.mapping_table = false;
+    // Real geometry, independent of OS window-manager scaling.
     for _ in 0..2 {
         let o = draw(&ctx, &mut app, vec2(1050.0, 720.0), vec![]);
         texture_updates(&mut textures, &o);
@@ -234,4 +258,51 @@ fn native_ui_renders_all_pages_and_key_selection() {
         vec2(1050.0, 720.0),
         &folder.join("native-compact.png"),
     );
+}
+
+/// Make sure the physical grid stays entirely in the viewport, including the bottom row.
+/// The editor can contain a second K1 label so inspect only the left stage.
+#[test]
+fn all_nine_key_ids_visible_in_hardware_order() {
+    let (ctx, mut app, _dir) = ready();
+    for size in [
+        vec2(1440.0, 960.0),
+        vec2(1050., 720.),
+        vec2(1050., 720.) / 1.3,
+    ] {
+        for _ in 0..2 {
+            draw(&ctx, &mut app, size, vec![]);
+        }
+        let output = draw(&ctx, &mut app, size, vec![]);
+        let mut keys = vec![];
+        for item in &output.shapes {
+            let eframe::egui::epaint::Shape::Text(txt) = &item.shape else {
+                continue;
+            };
+            let Some(number) = txt
+                .galley
+                .text()
+                .strip_prefix('K')
+                .and_then(|v| v.parse::<u8>().ok())
+            else {
+                continue;
+            };
+            if txt.pos.x > size.x * 0.60 || !(1..=9).contains(&number) {
+                continue;
+            }
+            let bounds = Rect::from_min_size(txt.pos, txt.galley.size());
+            let visible = Rect::from_min_size(Pos2::ZERO, size).intersect(item.clip_rect);
+            assert!(
+                visible.expand(1.).contains_rect(bounds),
+                "K{number} clipped at {size:?}: {bounds:?} vs {visible:?}"
+            );
+            keys.push((number, txt.pos));
+        }
+        keys.sort_by(|a, b| a.1.y.total_cmp(&b.1.y).then(a.1.x.total_cmp(&b.1.x)));
+        assert_eq!(
+            keys.iter().map(|k| k.0).collect::<Vec<_>>(),
+            deck_domain::KEY_ORDER,
+            "{size:?}: {keys:?}"
+        );
+    }
 }

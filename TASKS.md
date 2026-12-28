@@ -2,6 +2,16 @@
 
 Status: `[ ]` pending, `[x]` completed. Each task must have evidence in the work log.
 
+## V4 · 4.0.0-alpha.1
+- [x] V01 Isolated development folder based on V3 and roadmap.
+- [x] V02 Audit 01–07: drafts, selection, bounded save, profile assignment.
+- [x] V03 Audit 08–15: delivery, cancellation, readback, sessions, input and errors.
+- [x] V04 Audit 16–23: OLED, HA interface, sizing, playback, diagnostics and demo.
+- [x] V05 Gaming Pro, inspector, drag and drop, table, eight widget renders.
+- [x] V06 Follow-up race fixes, automated checks and Windows cross-build.
+- [ ] V07 Windows 10/11, ESP32-S3 and live HA acceptance; see docs/WINDOWS_ACCEPTANCE.md.
+- [ ] V08 Check hosted CI and confirm the downloadable artifact on Windows.
+
 ## Foundation
 - [x] F01 Create isolated v3 folder and roadmap before implementation.
 - [x] F02 Inventory legacy features and schemas.
@@ -54,5 +64,3 @@ Status: `[ ]` pending, `[x]` completed. Each task must have evidence in the work
 - [ ] P01 Measure Windows idle CPU, memory, startup and dispatch latency.
 - [ ] P02 Compare locked egui baseline with current supported release before feature expansion.
 - [ ] A01 Define three-potentiometer input protocol and Windows per-app audio routing.
-
-Private repository and source publication are verified. Initial GitHub CI is running; local implementation is not the same as physical acceptance.

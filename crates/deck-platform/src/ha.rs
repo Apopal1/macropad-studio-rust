@@ -26,12 +26,16 @@ pub struct Catalog {
     pub entities: Vec<Entity>,
     pub services: Vec<Service>,
 }
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 struct Credentials {
     url: String,
     token: String,
 }
+/// Opaque identity for one connection, including reconnects to the same URL.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct HaSessionId(u64);
 struct Session {
+    id: HaSessionId,
     credentials: Credentials,
     catalog: Catalog,
 }
@@ -50,6 +54,9 @@ impl HomeAssistant {
                 .build()?,
             session: Arc::new(Mutex::new(None)),
         })
+    }
+    pub fn session_id(&self) -> Option<HaSessionId> {
+        self.session.lock().ok()?.as_ref().map(|s| s.id)
     }
     pub fn connected(&self) -> bool {
         self.session.lock().is_ok_and(|s| s.is_some())
@@ -94,6 +101,16 @@ impl HomeAssistant {
         serde_json::from_slice(&bytes).context("Το HA δεν επέστρεψε έγκυρο JSON.")
     }
     pub fn connect(&self, url: &str, token: String) -> Result<Catalog> {
+        self.connect_persisted(url, token, |_| Ok(()))
+    }
+
+    /// The candidate stays private until validation, catalog fetch and storage succeed.
+    pub fn connect_persisted(
+        &self,
+        url: &str,
+        token: String,
+        persist: impl FnOnce(Option<&[u8]>) -> Result<()>,
+    ) -> Result<Catalog> {
         let url = validate_url(url)?;
         ensure!(
             !token.is_empty() && token.len() <= 8192 && !token.chars().any(char::is_whitespace),
@@ -102,10 +119,18 @@ impl HomeAssistant {
         let credentials = Credentials { url, token };
         self.request(&credentials, "/api/", None)?;
         let catalog = self.fetch_catalog(&credentials)?;
+        #[cfg(windows)]
+        let protected = Some(protect(&serde_json::to_vec(&credentials)?, false)?);
+        #[cfg(not(windows))]
+        let protected: Option<Vec<u8>> = None;
+        persist(protected.as_deref())?;
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static NEXT: AtomicU64 = AtomicU64::new(1);
         *self
             .session
             .lock()
             .map_err(|_| anyhow::anyhow!("HA lock error"))? = Some(Session {
+            id: HaSessionId(NEXT.fetch_add(1, Ordering::Relaxed)),
             credentials,
             catalog: catalog.clone(),
         });
@@ -148,21 +173,35 @@ impl HomeAssistant {
         })
     }
     pub fn refresh(&self) -> Result<Catalog> {
-        let c = {
-            let s = self.session.lock().unwrap();
+        let (id, c) = {
+            let s = self
+                .session
+                .lock()
+                .map_err(|_| anyhow::anyhow!("HA lock error"))?;
             let s = s.as_ref().context("Σύνδεσε πρώτα το HA.")?;
-            Credentials {
-                url: s.credentials.url.clone(),
-                token: s.credentials.token.clone(),
-            }
+            (s.id, s.credentials.clone())
         };
         let catalog = self.fetch_catalog(&c)?;
-        if let Some(s) = self.session.lock().unwrap().as_mut() {
-            s.catalog = catalog.clone();
-        }
+        let mut current = self
+            .session
+            .lock()
+            .map_err(|_| anyhow::anyhow!("HA lock error"))?;
+        let session = current
+            .as_mut()
+            .filter(|s| s.id == id)
+            .context("Η σύνδεση HA άλλαξε.")?;
+        session.catalog = catalog.clone();
         Ok(catalog)
     }
     pub fn call(&self, service: &str, data: &str) -> Result<()> {
+        self.call_in_session(self.session_id(), service, data)
+    }
+    pub fn call_in_session(
+        &self,
+        expected: Option<HaSessionId>,
+        service: &str,
+        data: &str,
+    ) -> Result<()> {
         let a = deck_domain::Action {
             kind: deck_domain::ActionKind::HomeAssistant,
             value: service.into(),
@@ -170,23 +209,25 @@ impl HomeAssistant {
         };
         a.validate()?;
         let (c, response) = {
-            let s = self.session.lock().unwrap();
+            let s = self
+                .session
+                .lock()
+                .map_err(|_| anyhow::anyhow!("HA lock error"))?;
             let s = s
                 .as_ref()
                 .context("Το Home Assistant δεν είναι συνδεδεμένο.")?;
+            // Compare and take a credentials snapshot under the same lock.
+            ensure!(
+                Some(s.id) == expected,
+                "Η σύνδεση HA άλλαξε. Το βήμα ακυρώθηκε."
+            );
             let response = s
                 .catalog
                 .services
                 .iter()
                 .find(|s| s.id == service)
                 .is_some_and(|s| s.response_required);
-            (
-                Credentials {
-                    url: s.credentials.url.clone(),
-                    token: s.credentials.token.clone(),
-                },
-                response,
-            )
+            (s.credentials.clone(), response)
         };
         let path = format!(
             "/api/services/{}{}",
@@ -196,22 +237,11 @@ impl HomeAssistant {
         self.request(&c, &path, Some(&serde_json::from_str(data)?))?;
         Ok(())
     }
-    pub fn protected(&self) -> Result<Option<Vec<u8>>> {
-        #[cfg(windows)]
-        {
-            let s = self.session.lock().unwrap();
-            let s = s.as_ref().context("HA disconnected")?;
-            Ok(Some(protect(&serde_json::to_vec(&s.credentials)?, false)?))
-        }
-        #[cfg(not(windows))]
-        {
-            Ok(None)
-        }
-    }
     pub fn restore(&self, bytes: &[u8]) -> Result<Catalog> {
         #[cfg(windows)]
         {
-            let c: Credentials = serde_json::from_slice(&protect(bytes, true)?)?;
+            let c: Credentials = serde_json::from_slice(&protect(bytes, true)?)
+                .context("Δεν διαβάστηκαν τα αποθηκευμένα στοιχεία HA.")?;
             self.connect(&c.url, c.token)
         }
         #[cfg(not(windows))]
@@ -352,5 +382,44 @@ mod tests {
         assert!(paths[3].starts_with("POST /api/services/light/turn_off "));
         h.disconnect();
         assert!(!h.connected());
+    }
+
+    #[test]
+    fn failed_commit_keeps_old_session_and_b_cannot_receive_a_jobs() {
+        use std::{io::Write, net::TcpListener};
+        fn server() -> (String, std::thread::JoinHandle<()>) {
+            let l = TcpListener::bind("127.0.0.1:0").unwrap();
+            let url = format!("http://{}", l.local_addr().unwrap());
+            let worker = std::thread::spawn(move || {
+                for body in ["{}", "[]", "[]"] {
+                    let (mut s, _) = l.accept().unwrap();
+                    s.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
+                    let mut b = [0; 4096];
+                    let n = s.read(&mut b).unwrap();
+                    assert!(b[..n].starts_with(b"GET "));
+                    write!(s,"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",body.len(),body).unwrap();
+                }
+            });
+            (url, worker)
+        }
+        let h = HomeAssistant::new().unwrap();
+        let (a, t) = server();
+        h.connect(&a, "token-a".into()).unwrap();
+        t.join().unwrap();
+        let old = h.session_id();
+        let (b, t) = server();
+        assert!(
+            h.connect_persisted(&b, "token-b".into(), |_| anyhow::bail!("disk full"))
+                .is_err()
+        );
+        t.join().unwrap();
+        assert_eq!(h.url(), a);
+        assert_eq!(h.session_id(), old);
+        let (b, t) = server();
+        h.connect(&b, "token-b".into()).unwrap();
+        t.join().unwrap();
+        assert_ne!(h.session_id(), old);
+        let e = h.call_in_session(old, "light.turn_off", "{}").unwrap_err();
+        assert!(e.to_string().contains("άλλαξε"));
     }
 }

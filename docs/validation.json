@@ -1,25 +1,18 @@
 {
-  "date": "2026-11-24",
-  "version": "3.0.0-alpha.1",
-  "language": {
-    "frontend": "Rust native egui",
-    "backend": "Rust in-process services"
-  },
-  "rust_toolchain": "1.100.0",
-  "tests_passed": 26,
+  "date": "2026-12-29",
+  "version": "4.0.0-alpha.1",
+  "rust_toolchain": "1.101.0",
+  "tests_passed": 50,
   "tests_failed": 0,
   "format": "passed",
-  "clippy": "passed; warnings denied",
-  "native_source_check": "passed",
-  "windows_cross_check": "passed",
+  "clippy": [
+    "x86_64-unknown-linux-gnu",
+    "x86_64-pc-windows-gnu"
+  ],
+  "windows_release_binary": "cross-linked GUI, x64, portable",
+  "exe_sha256": "511d8a466661b4d7ca2df9118ff23141c38d8373dd672512de96a0021ef29cf3",
   "windows_execution": "not run",
-  "windows_release_binary": "not produced; Linux cross-link import-library failure",
-  "ui_verification": "actual egui headless widget rendering and synthetic pointer interaction",
+  "ui_verification": "native egui software-rendered widgets, pointer interactions, eight captures",
   "hardware": "not run",
-  "actual_ha": "not run; local mock passed",
-  "remote_repository": "created; private: Apopal1/macropad-studio-rust",
-  "remote_push": "source published through authenticated GitHub web commits",
-  "ci": "running: https://github.com/Apopal1/macropad-studio-rust/actions/runs/45412907930",
-  "remote_source_commit": "0f5c1cbb56afb46d6eb6b4a46fb3152a23f0eef5",
-  "remote_workflow_commit": "30e4881be8bf617aeb88ab7ae8a7d2c20d69855e"
+  "actual_ha": "not run; local mocks passed"
 }

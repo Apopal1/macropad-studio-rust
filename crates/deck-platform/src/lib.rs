@@ -1,5 +1,7 @@
 //! OS and transport adapters. Unsupported platforms fail explicitly.
 pub mod ha;
+#[cfg(any(windows, test))]
+mod recovery;
 pub mod usb;
 #[cfg(windows)]
 mod windows;
@@ -12,6 +14,7 @@ use std::sync::{
 };
 #[derive(Debug, Clone)]
 pub struct PadInput {
+    pub captured_at: std::time::Instant,
     pub bank: u8,
     pub key: u8,
 }

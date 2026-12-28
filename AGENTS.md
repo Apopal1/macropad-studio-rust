@@ -1,4 +1,4 @@
-# macropad Studio 3
+# macropad Studio 4
 
 Native Rust only. No web server, WebView, JavaScript frontend or Python runtime.
 Read ROADMAP.md, TASKS.md and docs/WORK_LOG.md before changes.

@@ -1,3 +1,17 @@
+# Control Deck Studio V4 · 2026-12-28
+Native Rust, egui/eframe, no login or web runtime. Preserve V3 and firmware.
+1. Correct the audit findings first: state integrity, HA sessions, storage limits, USB readback, queued work, Windows input, UX.
+2. Build Gaming Pro with A's persistent inspector and C's mapping view, using the existing domain.
+3. Exercise regression tests, verify rendered screens, run lint and Windows build checks.
+4. Keep actual hardware, Windows runtime, HA and performance acceptance separate from CI.
+
+## Next milestones · 2026-12-29
+- **Alpha 1**: [audit implementation](docs/AUDIT_V4.md), native B+A+C, portable Windows build. See [verification](docs/VERIFICATION.md).
+- **Device acceptance**: test import/rollback, HID reconnect, mode changes, OLED, Discord and HA using [the Windows checklist](docs/WINDOWS_ACCEPTANCE.md).
+- **Lifecycle**: tray, focus existing process, optional startup, signed installer and update path.
+- **Audio**: agree a potentiometer protocol, then implement master and per-app routing. No firmware changes in Alpha 1.
+
+---
 # Control Deck Studio 3 — Roadmap
 
 Created: 2026-11-24. Work starts with this roadmap before implementation.
@@ -28,7 +42,3 @@ All application logic and the native UI are Rust. Use egui/eframe with the nativ
 
 ## Delivery gate
 A source baseline can be delivered before full hardware parity only with every unsupported feature visibly identified. Production/release readiness requires Windows, ESP32 and HA verification. Do not flash firmware as part of this software redesign.
-
-## Repository
-Private repository created: https://github.com/Apopal1/macropad-studio-rust
-Source published and visually verified on `main` (source commit `0f5c1cbb56afb46d6eb6b4a46fb3152a23f0eef5`; CI workflow commit `30e4881be8bf617aeb88ab7ae8a7d2c20d69855e`). Initial automated Windows/Linux checks are running.

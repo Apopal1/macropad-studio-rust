@@ -73,7 +73,7 @@ impl UsbDeck {
                 let i = profiles
                     .iter()
                     .position(|p| p.id == c.active_profile)
-                    .unwrap();
+                    .ok_or_else(|| anyhow::anyhow!("Το mode δεν έχει αντιστοιχιστεί στο pad."))?;
                 self.command(21, i as u8, "")?;
             }
             Ok(())
